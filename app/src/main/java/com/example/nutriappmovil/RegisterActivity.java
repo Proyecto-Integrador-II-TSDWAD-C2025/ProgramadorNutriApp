@@ -1,9 +1,11 @@
-
 package com.example.nutriappmovil;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.method.HideReturnsTransformationMethod;
+import android.text.method.PasswordTransformationMethod;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.Toast;
 
@@ -26,9 +28,11 @@ public class RegisterActivity extends AppCompatActivity {
     private Button btnRegisterSubmit;
     private Button btnBackToLogin;
 
+    private EditText etNombre;
+    private EditText etApellido;
     private EditText etEmail;
     private EditText etPassword;
-    private EditText etNombre;
+    private CheckBox cbShowPassword;
 
     private ApiService apiService;
 
@@ -40,12 +44,28 @@ public class RegisterActivity extends AppCompatActivity {
         btnRegisterSubmit = findViewById(R.id.btnRegisterSubmit);
         btnBackToLogin = findViewById(R.id.btnBackToLogin);
 
+        etNombre = findViewById(R.id.etRegisterName);
+        etApellido = findViewById(R.id.etRegisterLastName);
         etEmail = findViewById(R.id.etRegisterEmail);
         etPassword = findViewById(R.id.etRegisterPassword);
-        etNombre = findViewById(R.id.etRegisterName);
+        cbShowPassword = findViewById(R.id.cbShowRegisterPassword);
 
         apiService = ApiClient.getClient(this)
                 .create(ApiService.class);
+
+        cbShowPassword.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            int cursorPosition = etPassword.getSelectionEnd();
+
+            if (isChecked) {
+                etPassword.setTransformationMethod(HideReturnsTransformationMethod.getInstance());
+            } else {
+                etPassword.setTransformationMethod(PasswordTransformationMethod.getInstance());
+            }
+
+            if (cursorPosition >= 0) {
+                etPassword.setSelection(cursorPosition);
+            }
+        });
 
         btnBackToLogin.setOnClickListener(v -> finish());
 
@@ -54,31 +74,47 @@ public class RegisterActivity extends AppCompatActivity {
 
     private void performRegister() {
 
-        String email = etEmail.getText().toString().trim();
-        String password = etPassword.getText().toString().trim();
         String nombre = etNombre.getText().toString().trim();
+        String apellido = etApellido.getText().toString().trim();
+        String email = etEmail.getText().toString().trim();
+        String password = etPassword.getText().toString();
 
+        etNombre.setError(null);
+        etApellido.setError(null);
         etEmail.setError(null);
         etPassword.setError(null);
 
         boolean hayErrores = false;
 
+        if (nombre.isEmpty()) {
+            etNombre.setError("Ingresá tu nombre");
+            hayErrores = true;
+        } else if (!LoginValidator.isNameValid(nombre)) {
+            etNombre.setError("Ingresá un nombre válido (solo letras, mínimo 2 caracteres)");
+            hayErrores = true;
+        }
+
+        if (apellido.isEmpty()) {
+            etApellido.setError("Ingresá tu apellido");
+            hayErrores = true;
+        } else if (!LoginValidator.isNameValid(apellido)) {
+            etApellido.setError("Ingresá un apellido válido (solo letras, mínimo 2 caracteres)");
+            hayErrores = true;
+        }
+
         if (email.isEmpty()) {
             etEmail.setError("Ingresá tu email");
             hayErrores = true;
-        } else if (!android.util.Patterns.EMAIL_ADDRESS
-                .matcher(email).matches()) {
-            etEmail.setError("Ingresá un email válido");
+        } else if (!LoginValidator.isEmailValid(email)) {
+            etEmail.setError("Ingresá un email válido (ej. usuario@dominio.com)");
             hayErrores = true;
         }
 
         if (password.isEmpty()) {
             etPassword.setError("Ingresá tu contraseña");
             hayErrores = true;
-        } else if (password.length() < 8) {
-            etPassword.setError(
-                    "La contraseña debe tener al menos 8 caracteres"
-            );
+        } else if (!LoginValidator.isPasswordValid(password)) {
+            etPassword.setError("Mínimo 8 caracteres, con al menos una letra y un número");
             hayErrores = true;
         }
 
@@ -89,7 +125,7 @@ public class RegisterActivity extends AppCompatActivity {
         btnRegisterSubmit.setEnabled(false);
 
         RegisterRequest request =
-                new RegisterRequest(email, password, nombre, "Usuario");
+                new RegisterRequest(email, password, nombre, apellido);
 
         apiService.register(request).enqueue(new Callback<Usuario>() {
 
@@ -132,24 +168,16 @@ public class RegisterActivity extends AppCompatActivity {
                             JSONObject errores =
                                     new JSONObject(errorJson);
 
-                            if (errores.has("email")) {
-                                mostrarErrorCampo(
-                                        errores.get("email"),
-                                        etEmail
-                                );
-
+                            if (errores.has("nombre")) {
+                                mostrarErrorCampo(errores.get("nombre"), etNombre);
+                            } else if (errores.has("apellido")) {
+                                mostrarErrorCampo(errores.get("apellido"), etApellido);
+                            } else if (errores.has("email")) {
+                                mostrarErrorCampo(errores.get("email"), etEmail);
                             } else if (errores.has("password")) {
-                                mostrarErrorCampo(
-                                        errores.get("password"),
-                                        etPassword
-                                );
-
+                                mostrarErrorCampo(errores.get("password"), etPassword);
                             } else if (errores.has("contrasena")) {
-                                mostrarErrorCampo(
-                                        errores.get("contrasena"),
-                                        etPassword
-                                );
-
+                                mostrarErrorCampo(errores.get("contrasena"), etPassword);
                             } else {
                                 Toast.makeText(
                                         RegisterActivity.this,

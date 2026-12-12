@@ -8,6 +8,21 @@
     android:padding="24dp"
     tools:context=".ContactoActivity">
 
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnVolverContacto"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:minWidth="112dp"
+        android:paddingHorizontal="16dp"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_button_secondary"
+        android:fontFamily="@font/inter_semibold"
+        android:text="Volver"
+        android:textAllCaps="false"
+        android:textColor="@color/primary"
+        android:textSize="14sp" />
+
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

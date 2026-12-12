@@ -7,8 +7,8 @@ import android.widget.Toast;
 import com.example.nutriappmovil.session.SessionManager;
 
 /**
- * Qué hacer cuando el servidor responde 401 (token inválido, vencido o revocado):
- * limpiar la sesión y volver al Login, borrando el historial de pantallas.
+ * Qué hacer cuando la sesión expira por inactividad o el servidor responde 401:
+ * cancelar temporizadores activos, limpiar la sesión y volver al Login borrando el historial.
  */
 public final class SesionUtil {
 
@@ -16,6 +16,10 @@ public final class SesionUtil {
     }
 
     public static void volverAlLoginPorSesionExpirada(Activity activity) {
+        if (activity instanceof BaseSessionActivity) {
+            ((BaseSessionActivity) activity).cancelarTemporizadorSesion();
+        }
+
         new SessionManager(activity).clearSession();
         Toast.makeText(activity, "Tu sesión expiró. Iniciá sesión de nuevo.", Toast.LENGTH_LONG).show();
 

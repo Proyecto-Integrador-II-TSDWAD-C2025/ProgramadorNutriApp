@@ -1,4 +1,3 @@
-
 package com.example.nutriappmovil;
 
 import android.app.AlertDialog;
@@ -13,7 +12,6 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 import com.example.nutriappmovil.model.EditarUsuarioRequest;
 import com.example.nutriappmovil.model.Usuario;
 import com.example.nutriappmovil.model.UsuariosResponse;
@@ -27,7 +25,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-public class UsuariosActivity extends AppCompatActivity {
+public class UsuariosActivity extends BaseSessionActivity {
 
     private ListView listaUsuarios;
     private ProgressBar progressUsuarios;
@@ -45,6 +43,11 @@ public class UsuariosActivity extends AppCompatActivity {
         listaUsuarios = findViewById(R.id.listaUsuarios);
         progressUsuarios = findViewById(R.id.progressUsuarios);
         tvMensajeUsuarios = findViewById(R.id.tvMensajeUsuarios);
+
+        View btnVolver = findViewById(R.id.btnVolverUsuarios);
+        if (btnVolver != null) {
+            btnVolver.setOnClickListener(v -> finish());
+        }
 
         adapter = new ArrayAdapter<>(
                 this,
@@ -110,6 +113,11 @@ public class UsuariosActivity extends AppCompatActivity {
                     ) {
 
                         progressUsuarios.setVisibility(View.GONE);
+
+                        if (response.code() == 401) {
+                            SesionUtil.volverAlLoginPorSesionExpirada(UsuariosActivity.this);
+                            return;
+                        }
 
                         if (response.isSuccessful()
                                 && response.body() != null) {
@@ -184,7 +192,6 @@ public class UsuariosActivity extends AppCompatActivity {
     }
 
     // Mostrar el formulario de edición.
-
     private void editarUsuario(Usuario usuario) {
 
         EditText inputNombre = new EditText(this);
@@ -290,6 +297,12 @@ public class UsuariosActivity extends AppCompatActivity {
                                     Response<Void> response
                             ) {
 
+                                if (response.code() == 401) {
+                                    dialogo.dismiss();
+                                    SesionUtil.volverAlLoginPorSesionExpirada(UsuariosActivity.this);
+                                    return;
+                                }
+
                                 if (response.isSuccessful()) {
 
                                     Toast.makeText(
@@ -327,8 +340,7 @@ public class UsuariosActivity extends AppCompatActivity {
                                             Toast.LENGTH_LONG
                                     ).show();
                                 }
-                                }
-
+                            }
 
                             @Override
                             public void onFailure(
@@ -353,7 +365,6 @@ public class UsuariosActivity extends AppCompatActivity {
 
         dialogo.show();
     }
-
 
     // Pedir confirmación antes de eliminar.
     private void confirmarEliminacion(Usuario usuario) {
@@ -385,6 +396,11 @@ public class UsuariosActivity extends AppCompatActivity {
                             Call<Void> call,
                             Response<Void> response
                     ) {
+
+                        if (response.code() == 401) {
+                            SesionUtil.volverAlLoginPorSesionExpirada(UsuariosActivity.this);
+                            return;
+                        }
 
                         if (response.isSuccessful()) {
 

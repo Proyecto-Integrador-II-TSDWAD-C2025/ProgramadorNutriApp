@@ -6,7 +6,6 @@ import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -39,7 +38,7 @@ import retrofit2.Response;
  * Maneja estados: carga, sin asignacion, revision, error.
  * Optimistic UI al completar ejercicios con rollback si falla la API.
  */
-public class MiRutinaActivity extends AppCompatActivity {
+public class MiRutinaActivity extends BaseSessionActivity {
 
     private View bannerRevision;
     private TextView tvBannerRevision;
@@ -114,7 +113,9 @@ public class MiRutinaActivity extends AppCompatActivity {
             @Override
             public void onResponse(Call<MiRutinaResponse> call, Response<MiRutinaResponse> response) {
                 mostrarCargando(false);
-                if (response.isSuccessful() && response.body() != null) {
+                if (response.code() == 401) {
+                    volverAlLogin();
+                } else if (response.isSuccessful() && response.body() != null) {
                     renderizarEstado(response.body());
                 } else {
                     mostrarError("No se pudo cargar tu rutina. Intenta de nuevo.");
@@ -133,9 +134,7 @@ public class MiRutinaActivity extends AppCompatActivity {
         if (layoutLoading != null) {
             layoutLoading.setVisibility(cargando ? View.VISIBLE : View.GONE);
         }
-        if (!cargando) {
-            // Nada; el estado se decide en renderizarEstado
-        } else {
+        if (cargando) {
             layoutInfoRutina.setVisibility(View.GONE);
             recyclerEjercicios.setVisibility(View.GONE);
             layoutEmpty.setVisibility(View.GONE);
@@ -149,7 +148,6 @@ public class MiRutinaActivity extends AppCompatActivity {
             return;
         }
 
-        // Banner de revision
         if (response.isRequiereRevision()) {
             bannerRevision.setVisibility(View.VISIBLE);
             tvBannerRevision.setText(response.getMensaje() != null
@@ -192,7 +190,7 @@ public class MiRutinaActivity extends AppCompatActivity {
 
     private void onEjercicioClicked(Ejercicio ejercicio, int position) {
         if (completandoIds.contains(ejercicio.getIdEjercicio())) {
-            return; // Bloquear doble toque
+            return;
         }
 
         completandoIds.add(ejercicio.getIdEjercicio());
@@ -208,12 +206,12 @@ public class MiRutinaActivity extends AppCompatActivity {
             public void onResponse(Call<CompletarEjercicioResponse> call,
                                    Response<CompletarEjercicioResponse> response) {
                 completandoIds.remove(ejercicio.getIdEjercicio());
-                if (response.isSuccessful() && response.body() != null) {
-                    // Confirmado por el backend. Sincronizar estado exacto.
+                if (response.code() == 401) {
+                    volverAlLogin();
+                } else if (response.isSuccessful() && response.body() != null) {
                     ejercicio.setCompletadoHoy(response.body().isCompletadoHoy());
                     adapter.updateItem(position, ejercicio);
                 } else {
-                    // Error del servidor: revertir
                     revertirEstado(ejercicio, position, estadoPrevio);
                     mostrarError("No se pudo guardar el ejercicio. Intenta de nuevo.");
                 }
@@ -237,17 +235,12 @@ public class MiRutinaActivity extends AppCompatActivity {
         Toast.makeText(this, mensaje, Toast.LENGTH_LONG).show();
     }
 
-    /**
-     * Agrupa los ejercicios por dia y arma una lista plana donde se intercalan
-     * headers (String) y ejercicios (Ejercicio) para el RecyclerView.
-     */
     private List<Object> construirListaPlana(List<Ejercicio> ejercicios) {
         List<Object> plana = new ArrayList<>();
         if (ejercicios == null || ejercicios.isEmpty()) {
             return plana;
         }
 
-        // Ordenar por dia y luego por orden
         List<Ejercicio> ordenados = new ArrayList<>(ejercicios);
         Collections.sort(ordenados, new Comparator<Ejercicio>() {
             @Override
@@ -259,7 +252,6 @@ public class MiRutinaActivity extends AppCompatActivity {
             }
         });
 
-        // Agrupar por dia manteniendo orden
         Map<Integer, List<Ejercicio>> porDia = new LinkedHashMap<>();
         for (Ejercicio e : ordenados) {
             if (!porDia.containsKey(e.getDia())) {

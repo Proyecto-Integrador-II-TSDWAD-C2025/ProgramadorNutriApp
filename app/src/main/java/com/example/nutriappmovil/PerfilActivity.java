@@ -1,6 +1,7 @@
 package com.example.nutriappmovil;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
@@ -10,7 +11,7 @@ import android.widget.Spinner;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AlertDialog;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.nutriappmovil.model.Perfil;
@@ -34,11 +35,11 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-public class PerfilActivity extends AppCompatActivity {
+public class PerfilActivity extends BaseSessionActivity {
     private Spinner spSexo, spObjetivo, spActividad, spPreferencia;
     private EditText etEdad, etPesoActual, etAltura, etPesoObjetivo;
     private EditText etDiasEntrenamiento, etLimitaciones, etConsideracionesAlimentarias;
-    private Button btnGuardar, btnReintentar, btnContinuar;
+    private Button btnGuardar, btnReintentar, btnContinuar, btnDarDeBaja;
     private ScrollView scrollPerfil;
     private TextView tvEstado;
     private final Map<String, View> campos = new LinkedHashMap<>();
@@ -62,6 +63,7 @@ public class PerfilActivity extends AppCompatActivity {
         btnContinuar.setOnClickListener(v -> finish());
         btnGuardar.setOnClickListener(v -> guardarPerfil());
         btnReintentar.setOnClickListener(v -> cargarPerfil());
+        btnDarDeBaja.setOnClickListener(v -> mostrarDialogoSolicitudBaja());
 
         perfilDisponible = savedInstanceState != null
                 && savedInstanceState.getBoolean("perfil_disponible");
@@ -107,6 +109,7 @@ public class PerfilActivity extends AppCompatActivity {
         btnGuardar = findViewById(R.id.btnGuardarPerfil);
         btnReintentar = findViewById(R.id.btnReintentarPerfil);
         btnContinuar = findViewById(R.id.btnContinuarPerfil);
+        btnDarDeBaja = findViewById(R.id.btnDarDeBajaCuenta);
         scrollPerfil = findViewById(R.id.scrollPerfil);
         tvEstado = findViewById(R.id.tvEstadoPerfil);
         campos.put("sexo", spSexo);
@@ -219,6 +222,25 @@ public class PerfilActivity extends AppCompatActivity {
         });
     }
 
+    private void mostrarDialogoSolicitudBaja() {
+        if (guardando) return;
+
+        new AlertDialog.Builder(this)
+                .setTitle("Solicitar baja de cuenta")
+                .setMessage("¿Querés enviar una petición al administrador para dar de baja tu cuenta? "
+                        + "Se abrirá el formulario de contacto con los datos de tu cuenta prellenados.")
+                .setPositiveButton("Continuar", (dialog, which) -> {
+                    Intent intent = new Intent(PerfilActivity.this, ContactoActivity.class);
+                    intent.putExtra(ContactoActivity.EXTRA_SOLICITUD_BAJA, true);
+                    intent.putExtra(ContactoActivity.EXTRA_ASUNTO, "Solicitud de baja de cuenta");
+                    intent.putExtra(ContactoActivity.EXTRA_MENSAJE,
+                            "Solicito al administrador la baja definitiva de mi cuenta en NutriApp.");
+                    startActivity(intent);
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
     private boolean validarNumero(EditText campo, int minimo, int maximo, boolean esDecimal, int mensaje) {
         String valor = texto(campo);
         boolean valido = esDecimal ? ValidacionPerfil.decimalEnRango(valor, minimo, maximo)
@@ -266,6 +288,9 @@ public class PerfilActivity extends AppCompatActivity {
         btnGuardar.setEnabled(editable);
         btnGuardar.setText(guardando ? R.string.perfil_guardando : R.string.guardar_perfil);
         btnReintentar.setEnabled(!cargando);
+        if (btnDarDeBaja != null) {
+            btnDarDeBaja.setEnabled(!guardando);
+        }
     }
 
     private void mostrarEstado(int recurso) { mostrarEstado(getString(recurso)); }

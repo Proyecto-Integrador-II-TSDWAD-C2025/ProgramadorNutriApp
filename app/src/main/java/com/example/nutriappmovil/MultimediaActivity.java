@@ -10,7 +10,6 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.VideoView;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 
 import com.example.nutriappmovil.multimedia.FormatoTiempo;
@@ -19,14 +18,8 @@ import com.example.nutriappmovil.multimedia.FormatoTiempo;
  * Activity multimedia "Guía en video". Hija de DashboardActivity.
  * Reproduce un video corto incluido en la app (res/raw/plato_equilibrado.mp4)
  * con controles propios: reproducir o pausar, y reiniciar.
- *
- * El contenido del video también está escrito en la pantalla. Así, si el
- * recurso no se puede reproducir, se muestra el aviso con Reintentar y la
- * información sigue disponible.
- *
- * El video no tiene sonido, por eso no hay control de volumen.
  */
-public class MultimediaActivity extends AppCompatActivity {
+public class MultimediaActivity extends BaseSessionActivity {
 
     private static final String ESTADO_POSICION = "posicion_ms";
     private static final long INTERVALO_AVANCE_MS = 250;
@@ -40,7 +33,6 @@ public class MultimediaActivity extends AppCompatActivity {
     private Button btnReproducir;
     private Button btnReiniciar;
 
-    // true desde que el video quedó listo hasta que falla o se libera
     private boolean preparado;
     private boolean terminado;
     private int posicionGuardadaMs;
@@ -69,7 +61,6 @@ public class MultimediaActivity extends AppCompatActivity {
         btnReproducir = findViewById(R.id.btnReproducirVideo);
         btnReiniciar = findViewById(R.id.btnReiniciarVideo);
 
-        // Encabezados para la navegación de TalkBack
         ViewCompat.setAccessibilityHeading(findViewById(R.id.tvTituloMultimedia), true);
         ViewCompat.setAccessibilityHeading(findViewById(R.id.tvTituloContenidoMultimedia), true);
 
@@ -93,7 +84,6 @@ public class MultimediaActivity extends AppCompatActivity {
 
         videoView.setOnPreparedListener(mediaPlayer -> alPreparar());
         videoView.setOnCompletionListener(mediaPlayer -> alTerminar());
-        // Devolver true evita el diálogo de error del sistema: lo muestra la pantalla
         videoView.setOnErrorListener((mediaPlayer, what, extra) -> {
             mostrarErrorVideo();
             return true;
@@ -105,7 +95,6 @@ public class MultimediaActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
-        // Al salir de la pantalla se pausa y se recuerda por dónde iba
         if (preparado) {
             posicionGuardadaMs = terminado ? 0 : videoView.getCurrentPosition();
             pausar();
@@ -115,7 +104,6 @@ public class MultimediaActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         super.onStop();
-        // Al quedar oculta la pantalla, VideoView libera el reproductor
         recargarAlVolver = true;
     }
 
@@ -141,7 +129,6 @@ public class MultimediaActivity extends AppCompatActivity {
         videoView.stopPlayback();
     }
 
-    /** Carga el video. Si el recurso no existe o está dañado, muestra el aviso. */
     private void prepararVideo() {
         preparado = false;
         terminado = false;
@@ -162,8 +149,6 @@ public class MultimediaActivity extends AppCompatActivity {
         }
     }
 
-    // Se ejecuta en la primera carga y cada vez que la pantalla regresa del
-    // segundo plano; por eso acá se retoma la posición guardada.
     private void alPreparar() {
         preparado = true;
         terminado = false;
@@ -230,7 +215,6 @@ public class MultimediaActivity extends AppCompatActivity {
         reproducir();
     }
 
-    /** Falla del recurso: tapa el reproductor, explica qué pasó y ofrece reintentar. */
     private void mostrarErrorVideo() {
         preparado = false;
         terminado = false;
