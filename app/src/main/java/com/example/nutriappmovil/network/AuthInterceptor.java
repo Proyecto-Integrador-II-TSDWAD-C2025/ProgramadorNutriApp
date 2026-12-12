@@ -20,7 +20,6 @@ public class AuthInterceptor implements Interceptor {
 
     @Override
     public Response intercept(Chain chain) throws IOException {
-
         Request originalRequest = chain.request();
 
         String authorizationHeader = AuthHeader.fromToken(
@@ -31,14 +30,20 @@ public class AuthInterceptor implements Interceptor {
             return chain.proceed(originalRequest);
         }
 
+        // Cada llamada autenticada a la API cuenta como actividad del usuario
+        sessionManager.updateLastActivity();
+
         Request authenticatedRequest = originalRequest
                 .newBuilder()
-                .header(
-                        "Authorization",
-                        authorizationHeader
-                )
+                .header("Authorization", authorizationHeader)
                 .build();
 
-        return chain.proceed(authenticatedRequest);
+        Response response = chain.proceed(authenticatedRequest);
+
+        if (response.code() == 401) {
+            sessionManager.clearSession();
+        }
+
+        return response;
     }
 }

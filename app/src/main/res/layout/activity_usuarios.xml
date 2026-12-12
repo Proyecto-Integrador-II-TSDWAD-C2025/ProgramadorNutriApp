@@ -5,6 +5,21 @@
     android:orientation="vertical"
     android:padding="16dp">
 
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnVolverUsuarios"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:minWidth="112dp"
+        android:paddingHorizontal="16dp"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_button_secondary"
+        android:fontFamily="@font/inter_semibold"
+        android:text="Volver"
+        android:textAllCaps="false"
+        android:textColor="@color/primary"
+        android:textSize="14sp" />
+
     <TextView
         android:id="@+id/tvTituloUsuarios"
         android:layout_width="match_parent"

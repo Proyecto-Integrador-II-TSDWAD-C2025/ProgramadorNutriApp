@@ -85,6 +85,7 @@
             <EditText
                 android:id="@+id/etEdad"
                 style="@style/PerfilInput"
+                android:hint="Ej. 28 (entre 13 y 100 años)"
                 android:importantForAutofill="no"
                 android:inputType="number"
                 android:maxLength="3" />
@@ -97,6 +98,7 @@
             <EditText
                 android:id="@+id/etPesoActual"
                 style="@style/PerfilInput"
+                android:hint="Ej. 75.5 (entre 30 y 300 kg)"
                 android:importantForAutofill="no"
                 android:inputType="numberDecimal" />
 
@@ -108,6 +110,7 @@
             <EditText
                 android:id="@+id/etAltura"
                 style="@style/PerfilInput"
+                android:hint="Ej. 175 (entre 100 y 250 cm)"
                 android:importantForAutofill="no"
                 android:inputType="number"
                 android:maxLength="3" />
@@ -120,6 +123,7 @@
             <EditText
                 android:id="@+id/etPesoObjetivo"
                 style="@style/PerfilInput"
+                android:hint="Ej. 70.0 (entre 30 y 300 kg)"
                 android:importantForAutofill="no"
                 android:inputType="numberDecimal" />
 
@@ -151,6 +155,7 @@
             <EditText
                 android:id="@+id/etDiasEntrenamiento"
                 style="@style/PerfilInput"
+                android:hint="Ej. 3 (de 1 a 6 días por semana)"
                 android:importantForAutofill="no"
                 android:inputType="number"
                 android:maxLength="1" />
@@ -173,8 +178,9 @@
             <EditText
                 android:id="@+id/etLimitaciones"
                 style="@style/PerfilInput"
-                android:importantForAutofill="no"
                 android:gravity="top|start"
+                android:hint="Opcional: ej. dolor lumbar, lesión de rodilla"
+                android:importantForAutofill="no"
                 android:inputType="textCapSentences|textMultiLine"
                 android:minHeight="96dp" />
 
@@ -186,8 +192,9 @@
             <EditText
                 android:id="@+id/etConsideracionesAlimentarias"
                 style="@style/PerfilInput"
-                android:importantForAutofill="no"
                 android:gravity="top|start"
+                android:hint="Opcional: ej. sin lactosa, celíaco, alergias"
+                android:importantForAutofill="no"
                 android:inputType="textCapSentences|textMultiLine"
                 android:minHeight="96dp" />
 
@@ -238,6 +245,19 @@
                 android:textAllCaps="false"
                 android:textColor="@color/primary"
                 android:visibility="gone" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnDarDeBajaCuenta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:minHeight="48dp"
+                android:background="@drawable/bg_button_secondary"
+                android:fontFamily="@font/inter_semibold"
+                android:text="Solicitar baja de cuenta"
+                android:textAllCaps="false"
+                android:textColor="#D32F2F"
+                android:textSize="14sp" />
 
         </LinearLayout>
     </ScrollView>

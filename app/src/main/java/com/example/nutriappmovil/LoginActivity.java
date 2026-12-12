@@ -48,13 +48,11 @@ public class LoginActivity extends AppCompatActivity {
         cbShowPassword = findViewById(R.id.cbShowPassword);
         progressBarLogin = findViewById(R.id.progressBarLogin);
 
-        // Inicializar SessionManager y Retrofit con las clases reales del proyecto
         sessionManager = new SessionManager(this);
         apiService = ApiClient.getClient(this).create(ApiService.class);
 
-        // Lógica para mostrar/ocultar contraseña manteniendo el cursor
         cbShowPassword.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            int cursorPosition = etPassword.getSelectionEnd(); // Guardamos donde estaba el cursor
+            int cursorPosition = etPassword.getSelectionEnd();
 
             if (isChecked) {
                 etPassword.setTransformationMethod(HideReturnsTransformationMethod.getInstance());
@@ -62,7 +60,6 @@ public class LoginActivity extends AppCompatActivity {
                 etPassword.setTransformationMethod(PasswordTransformationMethod.getInstance());
             }
 
-            // Restauramos el cursor a su lugar original
             if (cursorPosition >= 0) {
                 etPassword.setSelection(cursorPosition);
             }
@@ -75,11 +72,16 @@ public class LoginActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // TAREA: "Reapertura" - Verificar si ya hay sesión activa al abrir la app
         checkExistingSession();
     }
 
     private void checkExistingSession() {
+        if (sessionManager.isSessionExpired()) {
+            sessionManager.clearSession();
+            Toast.makeText(this, "Tu sesión expiró. Iniciá sesión de nuevo.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
         String token = sessionManager.getToken();
         if (token != null && !token.isEmpty()) {
             Intent intent = new Intent(LoginActivity.this, DashboardActivity.class);
@@ -91,14 +93,34 @@ public class LoginActivity extends AppCompatActivity {
 
     private void performLogin() {
         String email = etEmail.getText().toString().trim();
-        String password = etPassword.getText().toString().trim();
+        String password = etPassword.getText().toString();
 
-        if (!LoginValidator.isEmailValid(email)) {
-            Toast.makeText(this, "Ingresá un email válido", Toast.LENGTH_SHORT).show();
-            return;
+        etEmail.setError(null);
+        etPassword.setError(null);
+
+        boolean hayErrores = false;
+
+        if (email.isEmpty()) {
+            etEmail.setError("Ingresá tu email");
+            etEmail.requestFocus();
+            hayErrores = true;
+        } else if (!LoginValidator.isEmailValid(email)) {
+            etEmail.setError("Ingresá un email válido (ej. usuario@dominio.com)");
+            etEmail.requestFocus();
+            hayErrores = true;
         }
-        if (!LoginValidator.isPasswordValid(password)) {
-            Toast.makeText(this, "Clave mínima de 6 caracteres", Toast.LENGTH_SHORT).show();
+
+        if (password.isEmpty()) {
+            etPassword.setError("Ingresá tu contraseña");
+            if (!hayErrores) etPassword.requestFocus();
+            hayErrores = true;
+        } else if (!LoginValidator.isPasswordValid(password)) {
+            etPassword.setError("Mínimo 8 caracteres, con al menos una letra y un número");
+            if (!hayErrores) etPassword.requestFocus();
+            hayErrores = true;
+        }
+
+        if (hayErrores) {
             return;
         }
 
@@ -109,11 +131,8 @@ public class LoginActivity extends AppCompatActivity {
             @Override
             public void onResponse(Call<LoginResponse> call, Response<LoginResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
-                    // Guardar el token de forma segura en SessionManager
                     String token = response.body().getToken();
                     sessionManager.saveToken(token);
-
-                    // Validar sesión con /me y navegar
                     validarSesionNavegar();
                 } else {
                     mostrarCarga(false);
@@ -135,7 +154,6 @@ public class LoginActivity extends AppCompatActivity {
             public void onResponse(Call<Usuario> call, Response<Usuario> response) {
                 mostrarCarga(false);
                 if (response.isSuccessful() && response.body() != null) {
-                    // Navegar al Dashboard bloqueando el botón "Atrás"
                     Intent intent = new Intent(LoginActivity.this, DashboardActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
