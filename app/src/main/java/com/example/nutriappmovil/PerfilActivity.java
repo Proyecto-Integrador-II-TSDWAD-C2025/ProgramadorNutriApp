@@ -296,19 +296,54 @@ public class PerfilActivity extends BaseSessionActivity {
     private void mostrarEstado(int recurso) { mostrarEstado(getString(recurso)); }
     private void mostrarEstado(String mensaje) { tvEstado.setText(mensaje); }
 
+
+
     private void mostrarGuardadoConfirmado() {
-        mostrarEstado(requiereRevision
-                ? R.string.perfil_guardado_revision : R.string.perfil_guardado);
-        btnContinuar.setVisibility(View.VISIBLE);
+
+        // Ocultar el teclado
         View foco = getCurrentFocus();
+
         if (foco != null) {
-            InputMethodManager teclado = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (teclado != null) teclado.hideSoftInputFromWindow(foco.getWindowToken(), 0);
+            InputMethodManager teclado =
+                    (InputMethodManager) getSystemService(
+                            Context.INPUT_METHOD_SERVICE);
+
+            if (teclado != null) {
+                teclado.hideSoftInputFromWindow(
+                        foco.getWindowToken(), 0);
+            }
+
             foco.clearFocus();
         }
-        // Mantener juntos el resultado y la salida del formulario, sin otro modal.
-        scrollPerfil.post(() -> scrollPerfil.smoothScrollTo(0, tvEstado.getTop()));
+
+        if (requiereRevision) {
+
+            new AlertDialog.Builder(this)
+                    .setTitle("Perfil enviado a revisión")
+                    .setMessage(
+                            "Tu perfil fue guardado correctamente, " +
+                                    "pero requiere una revisión profesional. " +
+                                    "¿Qué querés hacer?"
+                    )
+                    .setPositiveButton("Volver al inicio",
+                            (dialog, which) -> finish())
+                    .setNegativeButton("Seguir editando",
+                            (dialog, which) -> dialog.dismiss())
+                    .setCancelable(false)
+                    .show();
+
+        } else {
+
+            mostrarEstado(R.string.perfil_guardado);
+            btnContinuar.setVisibility(View.VISIBLE);
+
+            scrollPerfil.post(() ->
+                    scrollPerfil.smoothScrollTo(
+                            0, tvEstado.getTop()));
+        }
     }
+
+
     private boolean terminada() { return isFinishing() || isDestroyed(); }
     private String texto(EditText campo) { return campo.getText().toString().trim(); }
     private double decimal(EditText campo) { return Double.parseDouble(texto(campo).replace(',', '.')); }

@@ -53,4 +53,17 @@
         android:text="Los usuarios aparecerán aquí."
         android:visibility="gone" />
 
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnReintentarUsuarios"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_button_secondary"
+        android:text="Reintentar"
+        android:textAllCaps="false"
+        android:textColor="@color/primary"
+        android:visibility="gone" />
+
+
 </LinearLayout>
