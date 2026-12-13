@@ -32,6 +32,7 @@ public class RegisterActivity extends AppCompatActivity {
     private EditText etApellido;
     private EditText etEmail;
     private EditText etPassword;
+    private EditText etPasswordRepeat;
     private CheckBox cbShowPassword;
 
     private ApiService apiService;
@@ -48,22 +49,40 @@ public class RegisterActivity extends AppCompatActivity {
         etApellido = findViewById(R.id.etRegisterLastName);
         etEmail = findViewById(R.id.etRegisterEmail);
         etPassword = findViewById(R.id.etRegisterPassword);
+        etPasswordRepeat = findViewById(R.id.etRegisterPasswordRepeat);
         cbShowPassword = findViewById(R.id.cbShowRegisterPassword);
 
         apiService = ApiClient.getClient(this)
                 .create(ApiService.class);
 
         cbShowPassword.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            int cursorPosition = etPassword.getSelectionEnd();
+
+            int cursorPassword = etPassword.getSelectionEnd();
+            int cursorRepeat = etPasswordRepeat.getSelectionEnd();
 
             if (isChecked) {
-                etPassword.setTransformationMethod(HideReturnsTransformationMethod.getInstance());
+
+                etPassword.setTransformationMethod(
+                        HideReturnsTransformationMethod.getInstance());
+
+                etPasswordRepeat.setTransformationMethod(
+                        HideReturnsTransformationMethod.getInstance());
+
             } else {
-                etPassword.setTransformationMethod(PasswordTransformationMethod.getInstance());
+
+                etPassword.setTransformationMethod(
+                        PasswordTransformationMethod.getInstance());
+
+                etPasswordRepeat.setTransformationMethod(
+                        PasswordTransformationMethod.getInstance());
             }
 
-            if (cursorPosition >= 0) {
-                etPassword.setSelection(cursorPosition);
+            if (cursorPassword >= 0) {
+                etPassword.setSelection(cursorPassword);
+            }
+
+            if (cursorRepeat >= 0) {
+                etPasswordRepeat.setSelection(cursorRepeat);
             }
         });
 
@@ -78,11 +97,13 @@ public class RegisterActivity extends AppCompatActivity {
         String apellido = etApellido.getText().toString().trim();
         String email = etEmail.getText().toString().trim();
         String password = etPassword.getText().toString();
+        String passwordRepeat = etPasswordRepeat.getText().toString();
 
         etNombre.setError(null);
         etApellido.setError(null);
         etEmail.setError(null);
         etPassword.setError(null);
+        etPasswordRepeat.setError(null);
 
         boolean hayErrores = false;
 
@@ -115,6 +136,16 @@ public class RegisterActivity extends AppCompatActivity {
             hayErrores = true;
         } else if (!LoginValidator.isPasswordValid(password)) {
             etPassword.setError("Mínimo 8 caracteres, con al menos una letra y un número");
+            hayErrores = true;
+        }
+        if (passwordRepeat.isEmpty()) {
+
+            etPasswordRepeat.setError("Repetí tu contraseña");
+            hayErrores = true;
+
+        } else if (!password.equals(passwordRepeat)) {
+
+            etPasswordRepeat.setError("Las contraseñas no coinciden");
             hayErrores = true;
         }
 

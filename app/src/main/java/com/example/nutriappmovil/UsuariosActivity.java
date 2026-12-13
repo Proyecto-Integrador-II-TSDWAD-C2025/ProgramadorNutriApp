@@ -1,3 +1,4 @@
+
 package com.example.nutriappmovil;
 
 import android.app.AlertDialog;
@@ -30,6 +31,7 @@ public class UsuariosActivity extends BaseSessionActivity {
     private ListView listaUsuarios;
     private ProgressBar progressUsuarios;
     private TextView tvMensajeUsuarios;
+    private View btnReintentarUsuarios;
     private ArrayAdapter<String> adapter;
 
     private final List<String> nombresUsuarios = new ArrayList<>();
@@ -43,8 +45,12 @@ public class UsuariosActivity extends BaseSessionActivity {
         listaUsuarios = findViewById(R.id.listaUsuarios);
         progressUsuarios = findViewById(R.id.progressUsuarios);
         tvMensajeUsuarios = findViewById(R.id.tvMensajeUsuarios);
+        btnReintentarUsuarios = findViewById(R.id.btnReintentarUsuarios);
+
+        btnReintentarUsuarios.setOnClickListener(v -> cargarUsuarios());
 
         View btnVolver = findViewById(R.id.btnVolverUsuarios);
+
         if (btnVolver != null) {
             btnVolver.setOnClickListener(v -> finish());
         }
@@ -99,6 +105,7 @@ public class UsuariosActivity extends BaseSessionActivity {
 
         progressUsuarios.setVisibility(View.VISIBLE);
         tvMensajeUsuarios.setVisibility(View.GONE);
+        btnReintentarUsuarios.setVisibility(View.GONE);
 
         ApiService apiService = ApiClient.getClient(this)
                 .create(ApiService.class);
@@ -115,7 +122,22 @@ public class UsuariosActivity extends BaseSessionActivity {
                         progressUsuarios.setVisibility(View.GONE);
 
                         if (response.code() == 401) {
-                            SesionUtil.volverAlLoginPorSesionExpirada(UsuariosActivity.this);
+                            SesionUtil.volverAlLoginPorSesionExpirada(
+                                    UsuariosActivity.this
+                            );
+                            return;
+                        }
+
+                        // Controlar falta de permisos.
+                        if (response.code() == 403) {
+
+                            tvMensajeUsuarios.setText(
+                                    "No tenés permisos para consultar la lista de usuarios."
+                            );
+
+                            tvMensajeUsuarios.setVisibility(View.VISIBLE);
+                            btnReintentarUsuarios.setVisibility(View.GONE);
+
                             return;
                         }
 
@@ -156,9 +178,11 @@ public class UsuariosActivity extends BaseSessionActivity {
                             adapter.notifyDataSetChanged();
 
                             if (nombresUsuarios.isEmpty()) {
+
                                 tvMensajeUsuarios.setText(
                                         "No hay usuarios para mostrar."
                                 );
+
                                 tvMensajeUsuarios.setVisibility(View.VISIBLE);
                             }
 
@@ -170,6 +194,7 @@ public class UsuariosActivity extends BaseSessionActivity {
                             );
 
                             tvMensajeUsuarios.setVisibility(View.VISIBLE);
+                            btnReintentarUsuarios.setVisibility(View.VISIBLE);
                         }
                     }
 
@@ -186,6 +211,7 @@ public class UsuariosActivity extends BaseSessionActivity {
                         );
 
                         tvMensajeUsuarios.setVisibility(View.VISIBLE);
+                        btnReintentarUsuarios.setVisibility(View.VISIBLE);
                     }
                 }
         );
@@ -271,6 +297,18 @@ public class UsuariosActivity extends BaseSessionActivity {
                             return;
                         }
 
+                        // Evitar errores si el usuario no tiene rol.
+                        if (usuario.getRol() == null) {
+
+                            Toast.makeText(
+                                    UsuariosActivity.this,
+                                    "No se puede editar este usuario porque no tiene un rol asignado.",
+                                    Toast.LENGTH_LONG
+                            ).show();
+
+                            return;
+                        }
+
                         EditarUsuarioRequest request =
                                 new EditarUsuarioRequest(
                                         nombre,
@@ -299,7 +337,25 @@ public class UsuariosActivity extends BaseSessionActivity {
 
                                 if (response.code() == 401) {
                                     dialogo.dismiss();
-                                    SesionUtil.volverAlLoginPorSesionExpirada(UsuariosActivity.this);
+
+                                    SesionUtil.volverAlLoginPorSesionExpirada(
+                                            UsuariosActivity.this
+                                    );
+                                    return;
+                                }
+
+                                if (response.code() == 403) {
+
+                                    dialogo.getButton(
+                                            AlertDialog.BUTTON_POSITIVE
+                                    ).setEnabled(true);
+
+                                    Toast.makeText(
+                                            UsuariosActivity.this,
+                                            "No tenés permisos para editar usuarios.",
+                                            Toast.LENGTH_LONG
+                                    ).show();
+
                                     return;
                                 }
 
@@ -315,7 +371,9 @@ public class UsuariosActivity extends BaseSessionActivity {
                                     cargarUsuarios();
 
                                 } else {
-                                    String detalle = "El servidor no informó el motivo.";
+
+                                    String detalle =
+                                            "El servidor no informó el motivo.";
 
                                     try {
                                         if (response.errorBody() != null) {
@@ -331,12 +389,14 @@ public class UsuariosActivity extends BaseSessionActivity {
                                                     + " - Detalle: " + detalle
                                     );
 
-                                    dialogo.getButton(AlertDialog.BUTTON_POSITIVE)
-                                            .setEnabled(true);
+                                    dialogo.getButton(
+                                            AlertDialog.BUTTON_POSITIVE
+                                    ).setEnabled(true);
 
                                     Toast.makeText(
                                             UsuariosActivity.this,
-                                            "Error " + response.code() + ": " + detalle,
+                                            "Error " + response.code()
+                                                    + ": " + detalle,
                                             Toast.LENGTH_LONG
                                     ).show();
                                 }
@@ -354,8 +414,7 @@ public class UsuariosActivity extends BaseSessionActivity {
 
                                 Toast.makeText(
                                         UsuariosActivity.this,
-                                        "Error de conexión: "
-                                                + t.getMessage(),
+                                        "Error de conexión: " + t.getMessage(),
                                         Toast.LENGTH_LONG
                                 ).show();
                             }
@@ -398,7 +457,20 @@ public class UsuariosActivity extends BaseSessionActivity {
                     ) {
 
                         if (response.code() == 401) {
-                            SesionUtil.volverAlLoginPorSesionExpirada(UsuariosActivity.this);
+                            SesionUtil.volverAlLoginPorSesionExpirada(
+                                    UsuariosActivity.this
+                            );
+                            return;
+                        }
+
+                        if (response.code() == 403) {
+
+                            Toast.makeText(
+                                    UsuariosActivity.this,
+                                    "No tenés permisos para eliminar usuarios.",
+                                    Toast.LENGTH_LONG
+                            ).show();
+
                             return;
                         }
 
