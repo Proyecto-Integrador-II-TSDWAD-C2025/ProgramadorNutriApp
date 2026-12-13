@@ -5,15 +5,13 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AlertDialog;
 import androidx.constraintlayout.widget.ConstraintLayout;
 
 import com.example.nutriappmovil.model.Usuario;
 import com.example.nutriappmovil.network.ApiClient;
 import com.example.nutriappmovil.network.ApiService;
-import com.example.nutriappmovil.session.SessionManager;
 
 import java.util.Locale;
 
@@ -21,24 +19,16 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-/**
- * DashboardActivity — pantalla principal luego del login.
- * Sprint 2: muestra el nombre y el rol reales del usuario (GET /api/me/),
- * con estados de carga y error. Si el token es inválido o fue revocado (401),
- * limpia la sesión y vuelve al Login.
- * Desde acá se navega a las Activities hijas: Mi Plan Alimenticio,
- * Guía en video, Mi Rutina, Planes, Perfil y Contacto.
- */
-public class DashboardActivity extends AppCompatActivity {
+public class DashboardActivity extends BaseSessionActivity {
 
     private TextView tvSaludo;
     private TextView tvRol;
+    private View cardRevisionPerfiles;
     private View cardAdministrarUsuarios;
     private TextView tvErrorDashboard;
     private ProgressBar progressDashboard;
     private View layoutErrorDashboard;
 
-    private SessionManager sessionManager;
     private ApiService apiService;
     private Call<Usuario> llamadaMe;
 
@@ -49,13 +39,14 @@ public class DashboardActivity extends AppCompatActivity {
 
         tvSaludo = findViewById(R.id.tvSaludo);
         tvRol = findViewById(R.id.tvRol);
+        cardRevisionPerfiles = findViewById(R.id.cardRevisionPerfiles);
+        cardRevisionPerfiles.setVisibility(View.GONE);
         cardAdministrarUsuarios = findViewById(R.id.cardAdministrarUsuarios);
         cardAdministrarUsuarios.setVisibility(View.GONE);
         tvErrorDashboard = findViewById(R.id.tvErrorDashboard);
         progressDashboard = findViewById(R.id.progressDashboard);
         layoutErrorDashboard = findViewById(R.id.layoutErrorDashboard);
 
-        sessionManager = new SessionManager(this);
         apiService = ApiClient.getClient(this).create(ApiService.class);
 
         ConstraintLayout cardMiPlanAlimenticio = findViewById(R.id.cardMiPlanAlimenticio);
@@ -64,6 +55,7 @@ public class DashboardActivity extends AppCompatActivity {
         ConstraintLayout cardPlanes = findViewById(R.id.cardPlanes);
         ConstraintLayout cardPerfil = findViewById(R.id.cardPerfil);
         ConstraintLayout cardContacto = findViewById(R.id.cardContacto);
+        View btnLogoutTop = findViewById(R.id.btnLogoutTop);
         View btnLogout = findViewById(R.id.btnLogout);
         View btnReintentar = findViewById(R.id.btnReintentar);
 
@@ -84,29 +76,30 @@ public class DashboardActivity extends AppCompatActivity {
 
         cardContacto.setOnClickListener(v ->
                 startActivity(new Intent(DashboardActivity.this, ContactoActivity.class)));
+
+        cardRevisionPerfiles.setOnClickListener(v ->
+                startActivity(new Intent(DashboardActivity.this, RevisionPerfilesActivity.class)));
+
         cardAdministrarUsuarios.setOnClickListener(v ->
                 startActivity(new Intent(DashboardActivity.this, UsuariosActivity.class)));
 
         btnReintentar.setOnClickListener(v -> cargarUsuario());
 
-        // Flujo de navegación para el Logout real contra el backend
-        btnLogout.setOnClickListener(v -> {
-            progressDashboard.setVisibility(View.VISIBLE);
+        View.OnClickListener logoutListener = v -> mostrarDialogoCerrarSesion();
+        if (btnLogoutTop != null) {
+            btnLogoutTop.setOnClickListener(logoutListener);
+        }
+        if (btnLogout != null) {
+            btnLogout.setOnClickListener(logoutListener);
+        }
+    }
 
-            apiService.logout().enqueue(new Callback<Void>() {
-                @Override
-                public void onResponse(Call<Void> call, Response<Void> response) {
-                    cerrarSesionLocal();
-                }
-
-                @Override
-                public void onFailure(Call<Void> call, Throwable t) {
-                    cerrarSesionLocal();
-                }
-            });
-        });
-
-        cargarUsuario();
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (sessionManager.isLoggedIn()) {
+            cargarUsuario();
+        }
     }
 
     @Override
@@ -117,19 +110,45 @@ public class DashboardActivity extends AppCompatActivity {
         }
     }
 
-    /** Pide identidad y rol reales a /api/me/ y actualiza la pantalla. */
+    private void mostrarDialogoCerrarSesion() {
+        AlertDialog dialogo = new AlertDialog.Builder(this)
+                .setTitle("Cerrar sesión")
+                .setMessage("¿Estás seguro de que querés salir de tu cuenta?")
+                .setPositiveButton("Sí, salir", (dialog, which) -> realizarLogout())
+                .setNegativeButton("Cancelar", null)
+                .create();
+        dialogo.show();
+        monitorearActividadEnDialogo(dialogo);
+    }
+
+    private void realizarLogout() {
+        cancelarTemporizadorSesion();
+        progressDashboard.setVisibility(View.VISIBLE);
+        apiService.logout().enqueue(new Callback<Void>() {
+            @Override
+            public void onResponse(Call<Void> call, Response<Void> response) {
+                cerrarSesionLocal();
+            }
+
+            @Override
+            public void onFailure(Call<Void> call, Throwable t) {
+                cerrarSesionLocal();
+            }
+        });
+    }
+
     private void cargarUsuario() {
-        mostrarCargando();
+        if (tvRol.getText().toString().isEmpty() || tvRol.getText().toString().equals("Cargando tu perfil…")) {
+            mostrarCargando();
+        }
 
         llamadaMe = apiService.me();
         llamadaMe.enqueue(new Callback<Usuario>() {
             @Override
             public void onResponse(Call<Usuario> call, Response<Usuario> response) {
-                if (isFinishing() || isDestroyed()) {
-                    return;
-                }
+                if (isFinishing() || isDestroyed()) return;
 
-                if (response.code() == 401) {
+                if (response.code() == 401 || (response.code() == 403 && !sessionManager.isLoggedIn())) {
                     volverAlLogin();
                 } else if (!response.isSuccessful() || response.body() == null) {
                     mostrarError("No pudimos cargar tus datos (código " + response.code() + ").");
@@ -140,9 +159,7 @@ public class DashboardActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(Call<Usuario> call, Throwable t) {
-                if (call.isCanceled() || isFinishing() || isDestroyed()) {
-                    return;
-                }
+                if (call.isCanceled() || isFinishing() || isDestroyed()) return;
                 mostrarError("No hay conexión con el servidor. Revisá tu internet e intentá de nuevo.");
             }
         });
@@ -154,35 +171,23 @@ public class DashboardActivity extends AppCompatActivity {
         tvRol.setText("Cargando tu perfil…");
     }
 
-
     private void mostrarUsuario(Usuario usuario) {
         progressDashboard.setVisibility(View.GONE);
         layoutErrorDashboard.setVisibility(View.GONE);
 
         String nombre = usuario.getNombre();
-        tvSaludo.setText(
-                nombre == null || nombre.isEmpty()
-                        ? "Hola "
-                        : "Hola, " + nombre + ""
-        );
+        tvSaludo.setText(nombre == null || nombre.isEmpty() ? "Hola 👋" : "Hola, " + nombre + " 👋");
 
-        String rol = usuario.getRol() != null
-                ? usuario.getRol().getNombreRol()
-                : null;
-        Toast.makeText(
-                this,
-                "Rol recibido: " + rol,
-                Toast.LENGTH_LONG
-        ).show();
+        String rol = usuario.getRol() != null ? usuario.getRol().getNombreRol() : null;
         tvRol.setText("Rol: " + etiquetaRol(rol));
 
-        // Solo el administrador puede ver la tarjeta.
-        // Mostrar la tarjeta para probar la administración de usuarios.
-        cardAdministrarUsuarios.setVisibility(View.VISIBLE);
-        }
+        boolean esAdmin = rol != null
+                && (rol.equalsIgnoreCase("admin") || rol.equalsIgnoreCase("administrador"));
+        boolean esNutricionista = rol != null && rol.equalsIgnoreCase("nutricionista");
 
-
-
+        cardAdministrarUsuarios.setVisibility(esAdmin ? View.VISIBLE : View.GONE);
+        cardRevisionPerfiles.setVisibility((esAdmin || esNutricionista) ? View.VISIBLE : View.GONE);
+    }
 
     private void mostrarError(String mensaje) {
         progressDashboard.setVisibility(View.GONE);
@@ -191,29 +196,8 @@ public class DashboardActivity extends AppCompatActivity {
         layoutErrorDashboard.setVisibility(View.VISIBLE);
     }
 
-    private void volverAlLogin() {
-        sessionManager.clearSession();
-        Toast.makeText(this, "Tu sesión expiró. Iniciá sesión de nuevo.", Toast.LENGTH_LONG).show();
-
-        Intent intent = new Intent(this, LoginActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
-        finish();
-    }
-
-    private void cerrarSesionLocal() {
-        sessionManager.clearSession();
-
-        Intent intent = new Intent(DashboardActivity.this, LoginActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
-        finish();
-    }
-
     private String etiquetaRol(String rol) {
-        if (rol == null || rol.isEmpty()) {
-            return "sin rol";
-        }
+        if (rol == null || rol.isEmpty()) return "sin rol";
         return rol.substring(0, 1).toUpperCase(Locale.getDefault()) + rol.substring(1);
     }
 }

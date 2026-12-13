@@ -1,33 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:orientation="vertical"
+    android:padding="20dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnVolverPerfil"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+        android:minHeight="48dp"
+        android:background="@drawable/bg_button_secondary"
+        android:fontFamily="@font/inter_semibold"
+        android:minWidth="112dp"
+        android:paddingHorizontal="16dp"
+        android:text="@string/perfil_volver_inicio"
+        android:textAllCaps="false"
+        android:textColor="@color/primary"
+        android:textSize="14sp" />
 
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnVolverPerfil"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:background="@drawable/bg_button_secondary"
-            android:fontFamily="@font/inter_semibold"
-            android:minWidth="112dp"
-            android:text="@string/volver_dashboard"
-            android:textAllCaps="false"
-            android:textColor="@color/primary"
-            android:textSize="14sp" />
+    <ScrollView
+        android:id="@+id/scrollPerfil"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="16dp"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
             android:background="@drawable/card_fondo"
             android:orientation="vertical"
             android:padding="26dp">
@@ -82,6 +85,7 @@
             <EditText
                 android:id="@+id/etEdad"
                 style="@style/PerfilInput"
+                android:hint="Ej. 28 (entre 13 y 100 años)"
                 android:importantForAutofill="no"
                 android:inputType="number"
                 android:maxLength="3" />
@@ -94,6 +98,7 @@
             <EditText
                 android:id="@+id/etPesoActual"
                 style="@style/PerfilInput"
+                android:hint="Ej. 75.5 (entre 30 y 300 kg)"
                 android:importantForAutofill="no"
                 android:inputType="numberDecimal" />
 
@@ -105,6 +110,7 @@
             <EditText
                 android:id="@+id/etAltura"
                 style="@style/PerfilInput"
+                android:hint="Ej. 175 (entre 100 y 250 cm)"
                 android:importantForAutofill="no"
                 android:inputType="number"
                 android:maxLength="3" />
@@ -117,6 +123,7 @@
             <EditText
                 android:id="@+id/etPesoObjetivo"
                 style="@style/PerfilInput"
+                android:hint="Ej. 70.0 (entre 30 y 300 kg)"
                 android:importantForAutofill="no"
                 android:inputType="numberDecimal" />
 
@@ -148,6 +155,7 @@
             <EditText
                 android:id="@+id/etDiasEntrenamiento"
                 style="@style/PerfilInput"
+                android:hint="Ej. 3 (de 1 a 6 días por semana)"
                 android:importantForAutofill="no"
                 android:inputType="number"
                 android:maxLength="1" />
@@ -170,8 +178,9 @@
             <EditText
                 android:id="@+id/etLimitaciones"
                 style="@style/PerfilInput"
-                android:importantForAutofill="no"
                 android:gravity="top|start"
+                android:hint="Opcional: ej. dolor lumbar, lesión de rodilla"
+                android:importantForAutofill="no"
                 android:inputType="textCapSentences|textMultiLine"
                 android:minHeight="96dp" />
 
@@ -183,8 +192,9 @@
             <EditText
                 android:id="@+id/etConsideracionesAlimentarias"
                 style="@style/PerfilInput"
-                android:importantForAutofill="no"
                 android:gravity="top|start"
+                android:hint="Opcional: ej. sin lactosa, celíaco, alergias"
+                android:importantForAutofill="no"
                 android:inputType="textCapSentences|textMultiLine"
                 android:minHeight="96dp" />
 
@@ -224,6 +234,31 @@
                 android:textColor="@color/white"
                 android:textSize="16sp" />
 
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnContinuarPerfil"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minHeight="48dp"
+                android:background="@drawable/bg_button_secondary"
+                android:text="@string/perfil_volver_inicio"
+                android:textAllCaps="false"
+                android:textColor="@color/primary"
+                android:visibility="visible" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnDarDeBajaCuenta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:minHeight="48dp"
+                android:background="@drawable/bg_button_secondary"
+                android:fontFamily="@font/inter_semibold"
+                android:text="Solicitar baja de cuenta"
+                android:textAllCaps="false"
+                android:textColor="#D32F2F"
+                android:textSize="14sp" />
+
         </LinearLayout>
-    </LinearLayout>
-</ScrollView>
+    </ScrollView>
+</LinearLayout>

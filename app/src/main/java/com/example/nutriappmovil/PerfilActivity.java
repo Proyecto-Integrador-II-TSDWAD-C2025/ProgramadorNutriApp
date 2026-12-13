@@ -1,13 +1,17 @@
 package com.example.nutriappmovil;
 
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AlertDialog;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.nutriappmovil.model.Perfil;
@@ -16,14 +20,16 @@ import com.example.nutriappmovil.model.PerfilResponse;
 import com.example.nutriappmovil.network.ApiClient;
 import com.example.nutriappmovil.network.PerfilApiService;
 import com.example.nutriappmovil.perfil.ErroresPerfil;
-import com.example.nutriappmovil.perfil.ValidacionPerfil;
 import com.example.nutriappmovil.perfil.EstadoCargaPerfil;
 import com.example.nutriappmovil.perfil.PerfilRepository;
 import com.example.nutriappmovil.perfil.PerfilViewModel;
 import com.example.nutriappmovil.perfil.RetrofitPerfilRepository;
+import com.example.nutriappmovil.perfil.ValidacionPerfil;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import okhttp3.ResponseBody;
@@ -31,11 +37,12 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-public class PerfilActivity extends AppCompatActivity {
+public class PerfilActivity extends BaseSessionActivity {
     private Spinner spSexo, spObjetivo, spActividad, spPreferencia;
     private EditText etEdad, etPesoActual, etAltura, etPesoObjetivo;
     private EditText etDiasEntrenamiento, etLimitaciones, etConsideracionesAlimentarias;
-    private Button btnGuardar, btnReintentar;
+    private Button btnGuardar, btnReintentar, btnContinuar, btnDarDeBaja;
+    private ScrollView scrollPerfil;
     private TextView tvEstado;
     private final Map<String, View> campos = new LinkedHashMap<>();
     private PerfilRepository perfilRepository;
@@ -43,6 +50,7 @@ public class PerfilActivity extends AppCompatActivity {
     private Call<PerfilResponse> guardadoCall;
     private boolean restaurandoEdicion;
     private boolean perfilDisponible, cargando, guardando;
+    private boolean guardadoConfirmado, requiereRevision;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,12 +62,18 @@ public class PerfilActivity extends AppCompatActivity {
         perfilViewModel = new ViewModelProvider(this,
                 new PerfilViewModel.Factory(perfilRepository)).get(PerfilViewModel.class);
         findViewById(R.id.btnVolverPerfil).setOnClickListener(v -> finish());
+        btnContinuar.setOnClickListener(v -> finish());
         btnGuardar.setOnClickListener(v -> guardarPerfil());
         btnReintentar.setOnClickListener(v -> cargarPerfil());
+        btnDarDeBaja.setOnClickListener(v -> mostrarDialogoSolicitudBaja());
 
         perfilDisponible = savedInstanceState != null
                 && savedInstanceState.getBoolean("perfil_disponible");
         restaurandoEdicion = perfilDisponible;
+        guardadoConfirmado = savedInstanceState != null
+                && savedInstanceState.getBoolean("guardado_confirmado");
+        requiereRevision = savedInstanceState != null
+                && savedInstanceState.getBoolean("requiere_revision");
         perfilViewModel.getEstado().observe(this, estado -> {
             // No sobrescribir el formulario restaurado con la respuesta anterior.
             if (restaurandoEdicion && estado.getTipo() != EstadoCargaPerfil.Tipo.CARGANDO) {
@@ -71,8 +85,12 @@ public class PerfilActivity extends AppCompatActivity {
         });
         if (perfilDisponible) {
             actualizarControles();
-            mostrarEstado(savedInstanceState.getBoolean("guardando")
-                    ? R.string.perfil_guardado_interrumpido : R.string.perfil_listo);
+            if (guardadoConfirmado) {
+                mostrarGuardadoConfirmado(false);
+            } else {
+                mostrarEstado(savedInstanceState.getBoolean("guardando")
+                        ? R.string.perfil_guardado_interrumpido : R.string.perfil_listo);
+            }
         } else {
             cargarPerfil();
         }
@@ -92,6 +110,9 @@ public class PerfilActivity extends AppCompatActivity {
         etConsideracionesAlimentarias = findViewById(R.id.etConsideracionesAlimentarias);
         btnGuardar = findViewById(R.id.btnGuardarPerfil);
         btnReintentar = findViewById(R.id.btnReintentarPerfil);
+        btnContinuar = findViewById(R.id.btnContinuarPerfil);
+        btnDarDeBaja = findViewById(R.id.btnDarDeBajaCuenta);
+        scrollPerfil = findViewById(R.id.scrollPerfil);
         tvEstado = findViewById(R.id.tvEstadoPerfil);
         campos.put("sexo", spSexo);
         campos.put("edad", etEdad);
@@ -129,10 +150,11 @@ public class PerfilActivity extends AppCompatActivity {
                 perfilDisponible = true;
                 mostrarEstado(R.string.perfil_nuevo);
                 break;
+            case SESION_INVALIDA:
+                volverAlLogin();
+                return;
             default:
-                mostrarEstado(estado.getTipo() == EstadoCargaPerfil.Tipo.SESION_INVALIDA
-                        ? R.string.perfil_sesion_invalida
-                        : estado.getTipo() == EstadoCargaPerfil.Tipo.ERROR_CONEXION
+                mostrarEstado(estado.getTipo() == EstadoCargaPerfil.Tipo.ERROR_CONEXION
                         ? R.string.perfil_error_conexion : R.string.perfil_error_carga);
                 btnReintentar.setVisibility(View.VISIBLE);
         }
@@ -141,6 +163,7 @@ public class PerfilActivity extends AppCompatActivity {
 
     private void guardarPerfil() {
         if (!perfilDisponible || cargando || guardando) return;
+        guardadoConfirmado = false;
         for (View campo : campos.values()) {
             if (campo instanceof EditText) ((EditText) campo).setError(null);
         }
@@ -174,19 +197,23 @@ public class PerfilActivity extends AppCompatActivity {
                 guardando = false;
                 actualizarControles();
                 if (respuestaConPerfil(response)) {
-                    mostrarPerfil(response.body().getPerfil());
-                    mostrarEstado(response.body().isRequiereRevision()
-                            ? R.string.perfil_guardado_revision : R.string.perfil_guardado);
+                    Perfil perfilGuardado = response.body().getPerfil();
+                    mostrarPerfil(perfilGuardado);
+                    guardadoConfirmado = true;
+                    requiereRevision = evaluarRequiereRevision(
+                            response.body().isRequiereRevision(),
+                            perfilGuardado
+                    );
+                    mostrarGuardadoConfirmado(true);
+                } else if (response.code() == 401) {
+                    cerrarError(response);
+                    volverAlLogin();
+                    return;
                 } else if (response.code() == 400) {
                     mostrarEstado(R.string.perfil_revisar_datos);
                     mostrarErroresServidor(response.errorBody());
                 } else {
-                    if (response.code() == 401) {
-                        perfilDisponible = false;
-                        actualizarControles();
-                    }
-                    mostrarEstado(response.code() == 401
-                            ? R.string.perfil_sesion_invalida : R.string.perfil_error_guardado);
+                    mostrarEstado(R.string.perfil_error_guardado);
                 }
                 cerrarError(response);
             }
@@ -198,6 +225,90 @@ public class PerfilActivity extends AppCompatActivity {
                 mostrarEstado(R.string.perfil_error_conexion_guardado);
             }
         });
+    }
+
+    private boolean evaluarRequiereRevision(boolean requiereRevisionServidor, Perfil perfil) {
+        if (requiereRevisionServidor) {
+            return true;
+        }
+        if (perfil == null) {
+            return false;
+        }
+        boolean menorDeEdad = perfil.getEdad() < 18;
+        boolean tieneLimitaciones = perfil.getLimitaciones() != null
+                && !perfil.getLimitaciones().trim().isEmpty();
+        boolean tieneConsideraciones = perfil.getConsideracionesAlimentarias() != null
+                && !perfil.getConsideracionesAlimentarias().trim().isEmpty();
+        return menorDeEdad || tieneLimitaciones || tieneConsideraciones;
+    }
+
+    private String construirMensajeDialogoRevision() {
+        List<String> motivos = new ArrayList<>();
+        try {
+            if (Integer.parseInt(texto(etEdad)) < 18) {
+                motivos.add("edad menor a 18 años");
+            }
+        } catch (NumberFormatException ignored) {
+        }
+        if (!texto(etLimitaciones).isEmpty()) {
+            motivos.add("limitaciones físicas");
+        }
+        if (!texto(etConsideracionesAlimentarias).isEmpty()) {
+            motivos.add("consideraciones alimentarias");
+        }
+
+        if (motivos.isEmpty()) {
+            return "Tu perfil fue guardado correctamente y quedará en revisión profesional "
+                    + "para asignarte un plan y una rutina acordes a tus necesidades.";
+        }
+
+        StringBuilder detalle = new StringBuilder();
+        for (int i = 0; i < motivos.size(); i++) {
+            if (i > 0) {
+                detalle.append(i == motivos.size() - 1 ? " y " : ", ");
+            }
+            detalle.append(motivos.get(i));
+        }
+
+        return "Tu perfil fue guardado correctamente. Como indicaste " + detalle
+                + ", un nutricionista revisará tus datos para asignarte un plan y/o rutina personalizada.";
+    }
+
+    private void mostrarDialogoGuardado() {
+        String titulo = requiereRevision ? "Perfil guardado · Revisión profesional" : "Perfil guardado";
+        String mensaje = requiereRevision
+                ? construirMensajeDialogoRevision()
+                : "Tus datos fueron guardados correctamente y tus recomendaciones de plan alimenticio y rutina fueron actualizadas.";
+
+        AlertDialog dialogo = new AlertDialog.Builder(this)
+                .setTitle(titulo)
+                .setMessage(mensaje)
+                .setPositiveButton("Volver al inicio", (dialog, which) -> finish())
+                .setNegativeButton("Seguir editando", null)
+                .create();
+        dialogo.show();
+        monitorearActividadEnDialogo(dialogo);
+    }
+
+    private void mostrarDialogoSolicitudBaja() {
+        if (guardando) return;
+
+        AlertDialog dialogo = new AlertDialog.Builder(this)
+                .setTitle("Solicitar baja de cuenta")
+                .setMessage("¿Querés enviar una petición al administrador para dar de baja tu cuenta? "
+                        + "Se abrirá el formulario de contacto con los datos de tu cuenta prellenados.")
+                .setPositiveButton("Continuar", (dialog, which) -> {
+                    Intent intent = new Intent(PerfilActivity.this, ContactoActivity.class);
+                    intent.putExtra(ContactoActivity.EXTRA_SOLICITUD_BAJA, true);
+                    intent.putExtra(ContactoActivity.EXTRA_ASUNTO, "Solicitud de baja de cuenta");
+                    intent.putExtra(ContactoActivity.EXTRA_MENSAJE,
+                            "Solicito al administrador la baja definitiva de mi cuenta en NutriApp.");
+                    startActivity(intent);
+                })
+                .setNegativeButton("Cancelar", null)
+                .create();
+        dialogo.show();
+        monitorearActividadEnDialogo(dialogo);
     }
 
     private boolean validarNumero(EditText campo, int minimo, int maximo, boolean esDecimal, int mensaje) {
@@ -247,10 +358,30 @@ public class PerfilActivity extends AppCompatActivity {
         btnGuardar.setEnabled(editable);
         btnGuardar.setText(guardando ? R.string.perfil_guardando : R.string.guardar_perfil);
         btnReintentar.setEnabled(!cargando);
+        if (btnDarDeBaja != null) {
+            btnDarDeBaja.setEnabled(!guardando);
+        }
     }
 
     private void mostrarEstado(int recurso) { mostrarEstado(getString(recurso)); }
     private void mostrarEstado(String mensaje) { tvEstado.setText(mensaje); }
+
+    private void mostrarGuardadoConfirmado(boolean mostrarDialogo) {
+        mostrarEstado(requiereRevision
+                ? R.string.perfil_guardado_revision : R.string.perfil_guardado);
+        btnContinuar.setVisibility(View.VISIBLE);
+        View foco = getCurrentFocus();
+        if (foco != null) {
+            InputMethodManager teclado = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (teclado != null) teclado.hideSoftInputFromWindow(foco.getWindowToken(), 0);
+            foco.clearFocus();
+        }
+        scrollPerfil.post(() -> scrollPerfil.smoothScrollTo(0, tvEstado.getTop()));
+        if (mostrarDialogo) {
+            mostrarDialogoGuardado();
+        }
+    }
+
     private boolean terminada() { return isFinishing() || isDestroyed(); }
     private String texto(EditText campo) { return campo.getText().toString().trim(); }
     private double decimal(EditText campo) { return Double.parseDouble(texto(campo).replace(',', '.')); }
@@ -291,6 +422,8 @@ public class PerfilActivity extends AppCompatActivity {
     @Override protected void onSaveInstanceState(Bundle outState) {
         outState.putBoolean("perfil_disponible", perfilDisponible);
         outState.putBoolean("guardando", guardando);
+        outState.putBoolean("guardado_confirmado", guardadoConfirmado);
+        outState.putBoolean("requiere_revision", requiereRevision);
         super.onSaveInstanceState(outState);
     }
 

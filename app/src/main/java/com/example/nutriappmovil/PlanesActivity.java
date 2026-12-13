@@ -9,7 +9,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -37,7 +36,7 @@ import retrofit2.Response;
  * de la interfaz: Django vuelve a exigir el permiso (403) en cada pedido.
  * Es hija de DashboardActivity.
  */
-public class PlanesActivity extends AppCompatActivity implements PlanAdapter.OnPlanAccionListener {
+public class PlanesActivity extends BaseSessionActivity implements PlanAdapter.OnPlanAccionListener {
 
     private static final int REQ_FORMULARIO = 1001;
 

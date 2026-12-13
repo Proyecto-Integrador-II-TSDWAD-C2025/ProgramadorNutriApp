@@ -9,7 +9,6 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
 
 import com.example.nutriappmovil.model.Plan;
@@ -41,7 +40,7 @@ import retrofit2.Response;
  * - El botón Guardar se deshabilita mientras se envía, para no duplicar pedidos.
  * Es hija de PlanesActivity.
  */
-public class PlanFormActivity extends AppCompatActivity {
+public class PlanFormActivity extends BaseSessionActivity {
 
     public static final String EXTRA_PLAN_JSON = "plan_json";
 

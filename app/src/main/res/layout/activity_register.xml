@@ -36,7 +36,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/register_label_name"
+            android:text="Nombre"
             android:textColor="@color/text_secondary"
             android:fontFamily="@font/inter_medium"
             android:textSize="14sp"
@@ -53,7 +53,31 @@
             android:textColor="@color/text_body"
             android:fontFamily="@font/inter_regular"
             android:textSize="16sp"
-            android:inputType="textPersonName"
+            android:inputType="textPersonName|textCapWords"
+            android:layout_marginBottom="16dp"/>
+
+        <!-- Label Apellido -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Apellido"
+            android:textColor="@color/text_secondary"
+            android:fontFamily="@font/inter_medium"
+            android:textSize="14sp"
+            android:layout_marginBottom="4dp"/>
+
+        <!-- Input Apellido -->
+        <EditText
+            android:id="@+id/etRegisterLastName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/input_fondo"
+            android:paddingVertical="13dp"
+            android:paddingHorizontal="15dp"
+            android:textColor="@color/text_body"
+            android:fontFamily="@font/inter_regular"
+            android:textSize="16sp"
+            android:inputType="textPersonName|textCapWords"
             android:layout_marginBottom="16dp"/>
 
         <!-- Label Email -->
@@ -102,7 +126,43 @@
             android:fontFamily="@font/inter_regular"
             android:textSize="16sp"
             android:inputType="textPassword"
-            android:layout_marginBottom="32dp"/>
+            android:layout_marginBottom="16dp"/>
+
+        <!-- Label Repetir Contraseña -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Repetir contraseña"
+            android:textColor="@color/text_secondary"
+            android:fontFamily="@font/inter_medium"
+            android:textSize="14sp"
+            android:layout_marginBottom="4dp"/>
+
+        <!-- Input Repetir Contraseña -->
+        <EditText
+            android:id="@+id/etRegisterConfirmPassword"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/input_fondo"
+            android:paddingVertical="13dp"
+            android:paddingHorizontal="15dp"
+            android:textColor="@color/text_body"
+            android:fontFamily="@font/inter_regular"
+            android:textSize="16sp"
+            android:inputType="textPassword"
+            android:layout_marginBottom="8dp"/>
+
+        <!-- Checkbox Mostrar Contraseñas -->
+        <CheckBox
+            android:id="@+id/cbShowRegisterPassword"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Mostrar contraseñas"
+            android:textColor="@color/text_secondary"
+            android:fontFamily="@font/inter_regular"
+            android:textSize="14sp"
+            android:buttonTint="@color/primary"
+            android:layout_marginBottom="24dp"/>
 
         <!-- Botón Primario: Registrarme -->
         <androidx.appcompat.widget.AppCompatButton
