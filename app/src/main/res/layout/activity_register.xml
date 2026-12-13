@@ -126,14 +126,38 @@
             android:fontFamily="@font/inter_regular"
             android:textSize="16sp"
             android:inputType="textPassword"
+            android:layout_marginBottom="16dp"/>
+
+        <!-- Label Repetir Contraseña -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Repetir contraseña"
+            android:textColor="@color/text_secondary"
+            android:fontFamily="@font/inter_medium"
+            android:textSize="14sp"
+            android:layout_marginBottom="4dp"/>
+
+        <!-- Input Repetir Contraseña -->
+        <EditText
+            android:id="@+id/etRegisterConfirmPassword"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/input_fondo"
+            android:paddingVertical="13dp"
+            android:paddingHorizontal="15dp"
+            android:textColor="@color/text_body"
+            android:fontFamily="@font/inter_regular"
+            android:textSize="16sp"
+            android:inputType="textPassword"
             android:layout_marginBottom="8dp"/>
 
-        <!-- Checkbox Mostrar Contraseña -->
+        <!-- Checkbox Mostrar Contraseñas -->
         <CheckBox
             android:id="@+id/cbShowRegisterPassword"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Mostrar contraseña"
+            android:text="Mostrar contraseñas"
             android:textColor="@color/text_secondary"
             android:fontFamily="@font/inter_regular"
             android:textSize="14sp"

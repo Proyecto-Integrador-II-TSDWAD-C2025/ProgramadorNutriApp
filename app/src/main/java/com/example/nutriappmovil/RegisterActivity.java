@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.method.HideReturnsTransformationMethod;
 import android.text.method.PasswordTransformationMethod;
+import android.text.method.TransformationMethod;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -32,6 +33,7 @@ public class RegisterActivity extends AppCompatActivity {
     private EditText etApellido;
     private EditText etEmail;
     private EditText etPassword;
+    private EditText etConfirmPassword;
     private CheckBox cbShowPassword;
 
     private ApiService apiService;
@@ -48,28 +50,32 @@ public class RegisterActivity extends AppCompatActivity {
         etApellido = findViewById(R.id.etRegisterLastName);
         etEmail = findViewById(R.id.etRegisterEmail);
         etPassword = findViewById(R.id.etRegisterPassword);
+        etConfirmPassword = findViewById(R.id.etRegisterConfirmPassword);
         cbShowPassword = findViewById(R.id.cbShowRegisterPassword);
 
         apiService = ApiClient.getClient(this)
                 .create(ApiService.class);
 
         cbShowPassword.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            int cursorPosition = etPassword.getSelectionEnd();
+            TransformationMethod method = isChecked
+                    ? HideReturnsTransformationMethod.getInstance()
+                    : PasswordTransformationMethod.getInstance();
 
-            if (isChecked) {
-                etPassword.setTransformationMethod(HideReturnsTransformationMethod.getInstance());
-            } else {
-                etPassword.setTransformationMethod(PasswordTransformationMethod.getInstance());
-            }
-
-            if (cursorPosition >= 0) {
-                etPassword.setSelection(cursorPosition);
-            }
+            aplicarVisibilidadContrasena(etPassword, method);
+            aplicarVisibilidadContrasena(etConfirmPassword, method);
         });
 
         btnBackToLogin.setOnClickListener(v -> finish());
 
         btnRegisterSubmit.setOnClickListener(v -> performRegister());
+    }
+
+    private void aplicarVisibilidadContrasena(EditText campo, TransformationMethod method) {
+        int cursorPosition = campo.getSelectionEnd();
+        campo.setTransformationMethod(method);
+        if (cursorPosition >= 0 && cursorPosition <= campo.getText().length()) {
+            campo.setSelection(cursorPosition);
+        }
     }
 
     private void performRegister() {
@@ -78,11 +84,13 @@ public class RegisterActivity extends AppCompatActivity {
         String apellido = etApellido.getText().toString().trim();
         String email = etEmail.getText().toString().trim();
         String password = etPassword.getText().toString();
+        String confirmPassword = etConfirmPassword.getText().toString();
 
         etNombre.setError(null);
         etApellido.setError(null);
         etEmail.setError(null);
         etPassword.setError(null);
+        etConfirmPassword.setError(null);
 
         boolean hayErrores = false;
 
@@ -115,6 +123,14 @@ public class RegisterActivity extends AppCompatActivity {
             hayErrores = true;
         } else if (!LoginValidator.isPasswordValid(password)) {
             etPassword.setError("Mínimo 8 caracteres, con al menos una letra y un número");
+            hayErrores = true;
+        }
+
+        if (confirmPassword.isEmpty()) {
+            etConfirmPassword.setError("Repetí tu contraseña");
+            hayErrores = true;
+        } else if (!LoginValidator.doPasswordsMatch(password, confirmPassword)) {
+            etConfirmPassword.setError("Las contraseñas no coinciden");
             hayErrores = true;
         }
 

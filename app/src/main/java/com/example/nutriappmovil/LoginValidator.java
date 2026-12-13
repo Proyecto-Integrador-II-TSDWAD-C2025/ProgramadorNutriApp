@@ -35,4 +35,9 @@ public class LoginValidator {
         String trimmed = name.trim();
         return !trimmed.isEmpty() && NAME_PATTERN.matcher(trimmed).matches();
     }
+
+    public static boolean doPasswordsMatch(String password, String confirmPassword) {
+        if (password == null || confirmPassword == null) return false;
+        return !password.isEmpty() && password.equals(confirmPassword);
+    }
 }
