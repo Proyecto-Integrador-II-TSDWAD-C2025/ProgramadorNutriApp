@@ -23,6 +23,7 @@ public class DashboardActivity extends BaseSessionActivity {
 
     private TextView tvSaludo;
     private TextView tvRol;
+    private View cardRevisionPerfiles;
     private View cardAdministrarUsuarios;
     private TextView tvErrorDashboard;
     private ProgressBar progressDashboard;
@@ -38,6 +39,8 @@ public class DashboardActivity extends BaseSessionActivity {
 
         tvSaludo = findViewById(R.id.tvSaludo);
         tvRol = findViewById(R.id.tvRol);
+        cardRevisionPerfiles = findViewById(R.id.cardRevisionPerfiles);
+        cardRevisionPerfiles.setVisibility(View.GONE);
         cardAdministrarUsuarios = findViewById(R.id.cardAdministrarUsuarios);
         cardAdministrarUsuarios.setVisibility(View.GONE);
         tvErrorDashboard = findViewById(R.id.tvErrorDashboard);
@@ -52,6 +55,7 @@ public class DashboardActivity extends BaseSessionActivity {
         ConstraintLayout cardPlanes = findViewById(R.id.cardPlanes);
         ConstraintLayout cardPerfil = findViewById(R.id.cardPerfil);
         ConstraintLayout cardContacto = findViewById(R.id.cardContacto);
+        View btnLogoutTop = findViewById(R.id.btnLogoutTop);
         View btnLogout = findViewById(R.id.btnLogout);
         View btnReintentar = findViewById(R.id.btnReintentar);
 
@@ -73,11 +77,21 @@ public class DashboardActivity extends BaseSessionActivity {
         cardContacto.setOnClickListener(v ->
                 startActivity(new Intent(DashboardActivity.this, ContactoActivity.class)));
 
+        cardRevisionPerfiles.setOnClickListener(v ->
+                startActivity(new Intent(DashboardActivity.this, RevisionPerfilesActivity.class)));
+
         cardAdministrarUsuarios.setOnClickListener(v ->
                 startActivity(new Intent(DashboardActivity.this, UsuariosActivity.class)));
 
         btnReintentar.setOnClickListener(v -> cargarUsuario());
-        btnLogout.setOnClickListener(v -> mostrarDialogoCerrarSesion());
+
+        View.OnClickListener logoutListener = v -> mostrarDialogoCerrarSesion();
+        if (btnLogoutTop != null) {
+            btnLogoutTop.setOnClickListener(logoutListener);
+        }
+        if (btnLogout != null) {
+            btnLogout.setOnClickListener(logoutListener);
+        }
     }
 
     @Override
@@ -97,12 +111,14 @@ public class DashboardActivity extends BaseSessionActivity {
     }
 
     private void mostrarDialogoCerrarSesion() {
-        new AlertDialog.Builder(this)
+        AlertDialog dialogo = new AlertDialog.Builder(this)
                 .setTitle("Cerrar sesión")
                 .setMessage("¿Estás seguro de que querés salir de tu cuenta?")
                 .setPositiveButton("Sí, salir", (dialog, which) -> realizarLogout())
                 .setNegativeButton("Cancelar", null)
-                .show();
+                .create();
+        dialogo.show();
+        monitorearActividadEnDialogo(dialogo);
     }
 
     private void realizarLogout() {
@@ -165,11 +181,12 @@ public class DashboardActivity extends BaseSessionActivity {
         String rol = usuario.getRol() != null ? usuario.getRol().getNombreRol() : null;
         tvRol.setText("Rol: " + etiquetaRol(rol));
 
-        if (rol != null && (rol.equalsIgnoreCase("admin") || rol.equalsIgnoreCase("administrador"))) {
-            cardAdministrarUsuarios.setVisibility(View.VISIBLE);
-        } else {
-            cardAdministrarUsuarios.setVisibility(View.GONE);
-        }
+        boolean esAdmin = rol != null
+                && (rol.equalsIgnoreCase("admin") || rol.equalsIgnoreCase("administrador"));
+        boolean esNutricionista = rol != null && rol.equalsIgnoreCase("nutricionista");
+
+        cardAdministrarUsuarios.setVisibility(esAdmin ? View.VISIBLE : View.GONE);
+        cardRevisionPerfiles.setVisibility((esAdmin || esNutricionista) ? View.VISIBLE : View.GONE);
     }
 
     private void mostrarError(String mensaje) {

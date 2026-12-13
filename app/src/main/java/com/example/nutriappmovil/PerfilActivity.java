@@ -7,8 +7,8 @@ import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.Spinner;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -20,14 +20,16 @@ import com.example.nutriappmovil.model.PerfilResponse;
 import com.example.nutriappmovil.network.ApiClient;
 import com.example.nutriappmovil.network.PerfilApiService;
 import com.example.nutriappmovil.perfil.ErroresPerfil;
-import com.example.nutriappmovil.perfil.ValidacionPerfil;
 import com.example.nutriappmovil.perfil.EstadoCargaPerfil;
 import com.example.nutriappmovil.perfil.PerfilRepository;
 import com.example.nutriappmovil.perfil.PerfilViewModel;
 import com.example.nutriappmovil.perfil.RetrofitPerfilRepository;
+import com.example.nutriappmovil.perfil.ValidacionPerfil;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import okhttp3.ResponseBody;
@@ -84,7 +86,7 @@ public class PerfilActivity extends BaseSessionActivity {
         if (perfilDisponible) {
             actualizarControles();
             if (guardadoConfirmado) {
-                mostrarGuardadoConfirmado();
+                mostrarGuardadoConfirmado(false);
             } else {
                 mostrarEstado(savedInstanceState.getBoolean("guardando")
                         ? R.string.perfil_guardado_interrumpido : R.string.perfil_listo);
@@ -148,10 +150,11 @@ public class PerfilActivity extends BaseSessionActivity {
                 perfilDisponible = true;
                 mostrarEstado(R.string.perfil_nuevo);
                 break;
+            case SESION_INVALIDA:
+                volverAlLogin();
+                return;
             default:
-                mostrarEstado(estado.getTipo() == EstadoCargaPerfil.Tipo.SESION_INVALIDA
-                        ? R.string.perfil_sesion_invalida
-                        : estado.getTipo() == EstadoCargaPerfil.Tipo.ERROR_CONEXION
+                mostrarEstado(estado.getTipo() == EstadoCargaPerfil.Tipo.ERROR_CONEXION
                         ? R.string.perfil_error_conexion : R.string.perfil_error_carga);
                 btnReintentar.setVisibility(View.VISIBLE);
         }
@@ -161,7 +164,6 @@ public class PerfilActivity extends BaseSessionActivity {
     private void guardarPerfil() {
         if (!perfilDisponible || cargando || guardando) return;
         guardadoConfirmado = false;
-        btnContinuar.setVisibility(View.GONE);
         for (View campo : campos.values()) {
             if (campo instanceof EditText) ((EditText) campo).setError(null);
         }
@@ -195,20 +197,23 @@ public class PerfilActivity extends BaseSessionActivity {
                 guardando = false;
                 actualizarControles();
                 if (respuestaConPerfil(response)) {
-                    mostrarPerfil(response.body().getPerfil());
+                    Perfil perfilGuardado = response.body().getPerfil();
+                    mostrarPerfil(perfilGuardado);
                     guardadoConfirmado = true;
-                    requiereRevision = response.body().isRequiereRevision();
-                    mostrarGuardadoConfirmado();
+                    requiereRevision = evaluarRequiereRevision(
+                            response.body().isRequiereRevision(),
+                            perfilGuardado
+                    );
+                    mostrarGuardadoConfirmado(true);
+                } else if (response.code() == 401) {
+                    cerrarError(response);
+                    volverAlLogin();
+                    return;
                 } else if (response.code() == 400) {
                     mostrarEstado(R.string.perfil_revisar_datos);
                     mostrarErroresServidor(response.errorBody());
                 } else {
-                    if (response.code() == 401) {
-                        perfilDisponible = false;
-                        actualizarControles();
-                    }
-                    mostrarEstado(response.code() == 401
-                            ? R.string.perfil_sesion_invalida : R.string.perfil_error_guardado);
+                    mostrarEstado(R.string.perfil_error_guardado);
                 }
                 cerrarError(response);
             }
@@ -222,10 +227,73 @@ public class PerfilActivity extends BaseSessionActivity {
         });
     }
 
+    private boolean evaluarRequiereRevision(boolean requiereRevisionServidor, Perfil perfil) {
+        if (requiereRevisionServidor) {
+            return true;
+        }
+        if (perfil == null) {
+            return false;
+        }
+        boolean menorDeEdad = perfil.getEdad() < 18;
+        boolean tieneLimitaciones = perfil.getLimitaciones() != null
+                && !perfil.getLimitaciones().trim().isEmpty();
+        boolean tieneConsideraciones = perfil.getConsideracionesAlimentarias() != null
+                && !perfil.getConsideracionesAlimentarias().trim().isEmpty();
+        return menorDeEdad || tieneLimitaciones || tieneConsideraciones;
+    }
+
+    private String construirMensajeDialogoRevision() {
+        List<String> motivos = new ArrayList<>();
+        try {
+            if (Integer.parseInt(texto(etEdad)) < 18) {
+                motivos.add("edad menor a 18 años");
+            }
+        } catch (NumberFormatException ignored) {
+        }
+        if (!texto(etLimitaciones).isEmpty()) {
+            motivos.add("limitaciones físicas");
+        }
+        if (!texto(etConsideracionesAlimentarias).isEmpty()) {
+            motivos.add("consideraciones alimentarias");
+        }
+
+        if (motivos.isEmpty()) {
+            return "Tu perfil fue guardado correctamente y quedará en revisión profesional "
+                    + "para asignarte un plan y una rutina acordes a tus necesidades.";
+        }
+
+        StringBuilder detalle = new StringBuilder();
+        for (int i = 0; i < motivos.size(); i++) {
+            if (i > 0) {
+                detalle.append(i == motivos.size() - 1 ? " y " : ", ");
+            }
+            detalle.append(motivos.get(i));
+        }
+
+        return "Tu perfil fue guardado correctamente. Como indicaste " + detalle
+                + ", un nutricionista revisará tus datos para asignarte un plan y/o rutina personalizada.";
+    }
+
+    private void mostrarDialogoGuardado() {
+        String titulo = requiereRevision ? "Perfil guardado · Revisión profesional" : "Perfil guardado";
+        String mensaje = requiereRevision
+                ? construirMensajeDialogoRevision()
+                : "Tus datos fueron guardados correctamente y tus recomendaciones de plan alimenticio y rutina fueron actualizadas.";
+
+        AlertDialog dialogo = new AlertDialog.Builder(this)
+                .setTitle(titulo)
+                .setMessage(mensaje)
+                .setPositiveButton("Volver al inicio", (dialog, which) -> finish())
+                .setNegativeButton("Seguir editando", null)
+                .create();
+        dialogo.show();
+        monitorearActividadEnDialogo(dialogo);
+    }
+
     private void mostrarDialogoSolicitudBaja() {
         if (guardando) return;
 
-        new AlertDialog.Builder(this)
+        AlertDialog dialogo = new AlertDialog.Builder(this)
                 .setTitle("Solicitar baja de cuenta")
                 .setMessage("¿Querés enviar una petición al administrador para dar de baja tu cuenta? "
                         + "Se abrirá el formulario de contacto con los datos de tu cuenta prellenados.")
@@ -238,7 +306,9 @@ public class PerfilActivity extends BaseSessionActivity {
                     startActivity(intent);
                 })
                 .setNegativeButton("Cancelar", null)
-                .show();
+                .create();
+        dialogo.show();
+        monitorearActividadEnDialogo(dialogo);
     }
 
     private boolean validarNumero(EditText campo, int minimo, int maximo, boolean esDecimal, int mensaje) {
@@ -296,53 +366,21 @@ public class PerfilActivity extends BaseSessionActivity {
     private void mostrarEstado(int recurso) { mostrarEstado(getString(recurso)); }
     private void mostrarEstado(String mensaje) { tvEstado.setText(mensaje); }
 
-
-
-    private void mostrarGuardadoConfirmado() {
-
-        // Ocultar el teclado
+    private void mostrarGuardadoConfirmado(boolean mostrarDialogo) {
+        mostrarEstado(requiereRevision
+                ? R.string.perfil_guardado_revision : R.string.perfil_guardado);
+        btnContinuar.setVisibility(View.VISIBLE);
         View foco = getCurrentFocus();
-
         if (foco != null) {
-            InputMethodManager teclado =
-                    (InputMethodManager) getSystemService(
-                            Context.INPUT_METHOD_SERVICE);
-
-            if (teclado != null) {
-                teclado.hideSoftInputFromWindow(
-                        foco.getWindowToken(), 0);
-            }
-
+            InputMethodManager teclado = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (teclado != null) teclado.hideSoftInputFromWindow(foco.getWindowToken(), 0);
             foco.clearFocus();
         }
-
-        if (requiereRevision) {
-
-            new AlertDialog.Builder(this)
-                    .setTitle("Perfil enviado a revisión")
-                    .setMessage(
-                            "Tu perfil fue guardado correctamente, " +
-                                    "pero requiere una revisión profesional. " +
-                                    "¿Qué querés hacer?"
-                    )
-                    .setPositiveButton("Volver al inicio",
-                            (dialog, which) -> finish())
-                    .setNegativeButton("Seguir editando",
-                            (dialog, which) -> dialog.dismiss())
-                    .setCancelable(false)
-                    .show();
-
-        } else {
-
-            mostrarEstado(R.string.perfil_guardado);
-            btnContinuar.setVisibility(View.VISIBLE);
-
-            scrollPerfil.post(() ->
-                    scrollPerfil.smoothScrollTo(
-                            0, tvEstado.getTop()));
+        scrollPerfil.post(() -> scrollPerfil.smoothScrollTo(0, tvEstado.getTop()));
+        if (mostrarDialogo) {
+            mostrarDialogoGuardado();
         }
     }
-
 
     private boolean terminada() { return isFinishing() || isDestroyed(); }
     private String texto(EditText campo) { return campo.getText().toString().trim(); }

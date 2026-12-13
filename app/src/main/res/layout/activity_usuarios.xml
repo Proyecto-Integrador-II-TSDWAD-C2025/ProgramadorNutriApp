@@ -27,7 +27,19 @@
         android:text="Administración de usuarios"
         android:textSize="22sp"
         android:textStyle="bold"
-        android:paddingBottom="16dp" />
+        android:paddingBottom="12dp" />
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnCrearNutricionista"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_button_primary"
+        android:fontFamily="@font/inter_semibold"
+        android:text="+ Nuevo nutricionista"
+        android:textAllCaps="false"
+        android:textColor="@color/white"
+        android:textSize="15sp" />
 
     <ProgressBar
         android:id="@+id/progressUsuarios"
@@ -55,15 +67,20 @@
 
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btnReintentarUsuarios"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:minHeight="48dp"
+        android:layout_gravity="center_horizontal"
         android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp"
         android:background="@drawable/bg_button_secondary"
+        android:fontFamily="@font/inter_semibold"
+        android:minWidth="140dp"
+        android:minHeight="48dp"
+        android:paddingHorizontal="20dp"
         android:text="Reintentar"
         android:textAllCaps="false"
         android:textColor="@color/primary"
+        android:textSize="14sp"
         android:visibility="gone" />
-
 
 </LinearLayout>
